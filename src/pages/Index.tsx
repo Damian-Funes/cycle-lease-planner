@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_PARAMS, SmartCycleParams, calcProjection, calcVolumeMinimoAnual, calcDivida } from "@/lib/smartcycle";
+import { DEFAULT_PARAMS, SmartCycleParams, calcProjection, calcVolumeMinimoAnual, calcDivida, restaurarOverridesProposta } from "@/lib/smartcycle";
 import { ItemProjeto, calcEntrada } from "@/lib/equipamentos";
 import ParametersTab from "@/components/ParametersTab";
 import ProjectionTab from "@/components/ProjectionTab";
@@ -42,8 +42,33 @@ const Index = () => {
   };
 
   const updateItens = useCallback((itens: ItemProjeto[]) => {
-    const entrada = calcEntrada(itens);
-    setParams((prev) => ({ ...prev, itensProjeto: itens, entrada }));
+    const entradaCalculada = calcEntrada(itens);
+    setParams((prev) => ({
+      ...prev,
+      itensProjeto: itens,
+      entrada: prev.entradaOverride ?? entradaCalculada,
+    }));
+  }, []);
+
+  const handleEntradaChange = useCallback((entrada: number) => {
+    const valor = Math.max(0, entrada);
+    setParams((prev) => ({ ...prev, entrada: valor, entradaOverride: valor }));
+  }, []);
+
+  const handleEntradaReset = useCallback(() => {
+    setParams((prev) => ({
+      ...prev,
+      entrada: calcEntrada(prev.itensProjeto),
+      entradaOverride: null,
+    }));
+  }, []);
+
+  const handleVolumeMinChange = useCallback((volume: number) => {
+    setParams((prev) => ({ ...prev, volumeMinAnualOverride: Math.max(0, Math.round(volume)) }));
+  }, []);
+
+  const handleVolumeMinReset = useCallback(() => {
+    setParams((prev) => ({ ...prev, volumeMinAnualOverride: null }));
   }, []);
 
   const handleSave = useCallback(async () => {
@@ -168,7 +193,7 @@ const Index = () => {
       return;
     }
 
-    const loaded: SmartCycleParams = {
+    const loadedBase: SmartCycleParams = {
       clientName: data.nome_cliente,
       valorProjeto: Number(data.valor_projeto),
       entrada: Number(data.entrada),
@@ -195,6 +220,11 @@ const Index = () => {
       dados_congelados: (data as any).dados_congelados ?? false,
     };
 
+    const loaded = restaurarOverridesProposta(
+      loadedBase,
+      Number(data.entrada),
+      data.volume_minimo_calculado == null ? null : Number(data.volume_minimo_calculado),
+    );
     handleLoad(loaded, data.id);
   }, [toast]);
 
@@ -337,7 +367,16 @@ const Index = () => {
           </TabsList>
 
           <TabsContent value="params" className="animate-fade-in">
-            <ParametersTab params={params} onUpdate={update} projection={projection} onItensChange={updateItens} />
+            <ParametersTab
+              params={params}
+              onUpdate={update}
+              projection={projection}
+              onItensChange={updateItens}
+              onEntradaChange={handleEntradaChange}
+              onEntradaReset={handleEntradaReset}
+              onVolumeMinChange={handleVolumeMinChange}
+              onVolumeMinReset={handleVolumeMinReset}
+            />
           </TabsContent>
           <TabsContent value="projection" className="animate-fade-in">
             <ProjectionTab params={params} projection={projection} />

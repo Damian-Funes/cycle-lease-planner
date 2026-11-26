@@ -216,7 +216,7 @@ export default function EquipmentSelector({ itens, onItensChange, valorProjeto, 
                 </tbody>
                 <tfoot>
                   <tr className="border-t bg-secondary/50">
-                    <td colSpan={2} className="p-2 font-semibold text-right">Entrada:</td>
+                    <td colSpan={2} className="p-2 font-semibold text-right">Custo calculado:</td>
                     <td className="p-2 text-right font-bold text-primary text-base">{formatBRL(entrada)}</td>
                     <td></td>
                   </tr>

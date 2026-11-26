@@ -1,9 +1,11 @@
-import { ItemProjeto } from "./equipamentos";
+import { ItemProjeto, calcEntrada } from "./equipamentos";
 
 export interface SmartCycleParams {
   clientName: string;
   valorProjeto: number;
   entrada: number;
+  entradaOverride?: number | null;
+  volumeMinAnualOverride?: number | null;
   pesoPorSaco: number;
   volumeMinF2Pct: number;
   tarifaF1: number;
@@ -40,6 +42,8 @@ export const DEFAULT_PARAMS: SmartCycleParams = {
   clientName: "",
   valorProjeto: 0,
   entrada: 0,
+  entradaOverride: null,
+  volumeMinAnualOverride: null,
   pesoPorSaco: 40,
   volumeMinF2Pct: 50,
   tarifaF1: 5.0,
@@ -78,12 +82,47 @@ export function calcDivida(p: SmartCycleParams): number {
 export const VOLUME_MINIMO_PISO = 40000;
 export const MARGEM_SACOS_LS = 15000;
 
-export function calcVolumeMinimoAnual(p: SmartCycleParams): number {
+export function calcVolumeMinimoAnualCalculado(p: SmartCycleParams): number {
   const divida = calcDivida(p);
   const somaFatores = calcSomaFatores(p.reajuste, 5);
   if (p.tarifaF1 <= 0 || somaFatores <= 0) return 0;
   const calculado = Math.ceil(divida / (p.tarifaF1 * somaFatores)) + MARGEM_SACOS_LS;
   return Math.max(calculado, VOLUME_MINIMO_PISO);
+}
+
+export function calcVolumeMinimoAnual(p: SmartCycleParams): number {
+  return p.volumeMinAnualOverride ?? calcVolumeMinimoAnualCalculado(p);
+}
+
+export function calcCoberturaDivida5Anos(p: SmartCycleParams, projection: YearProjection[] = calcProjection(p)): number {
+  const divida = calcDivida(p);
+  if (divida <= 0) return 0;
+  const receitaF1 = projection
+    .filter((r) => r.fase === 1)
+    .reduce((s, r) => s + r.receitaAnual, 0);
+  return (receitaF1 / divida) * 100;
+}
+
+/**
+ * As propostas já gravam a entrada e o volume efetivos. A diferença para os
+ * valores calculados permite restaurar os overrides sem alterar o banco.
+ */
+export function restaurarOverridesProposta(
+  params: SmartCycleParams,
+  entradaSalva: number,
+  volumeMinimoSalvo: number | null | undefined,
+): SmartCycleParams {
+  const entradaCalculada = calcEntrada(params.itensProjeto);
+  const entradaOverride = Math.abs(entradaSalva - entradaCalculada) > 0.005 ? entradaSalva : null;
+  const comEntrada = { ...params, entrada: entradaSalva, entradaOverride };
+  const volumeCalculado = calcVolumeMinimoAnualCalculado(comEntrada);
+  const volumeMinAnualOverride = volumeMinimoSalvo != null
+    && Number.isFinite(volumeMinimoSalvo)
+    && volumeMinimoSalvo !== volumeCalculado
+    ? volumeMinimoSalvo
+    : null;
+
+  return { ...comEntrada, volumeMinAnualOverride };
 }
 
 export function calcProjection(p: SmartCycleParams): YearProjection[] {

@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SmartCycleParams, YearProjection, formatBRL, formatNumber, calcDivida, calcVolumeMinimoAnual, calcSomaFatores, VOLUME_MINIMO_PISO } from "@/lib/smartcycle";
-import { ItemProjeto } from "@/lib/equipamentos";
-import { DollarSign, TrendingUp, Calendar, Calculator, Info } from "lucide-react";
+import { SmartCycleParams, YearProjection, formatBRL, formatNumber, calcDivida, calcVolumeMinimoAnual, calcVolumeMinimoAnualCalculado, calcCoberturaDivida5Anos, calcSomaFatores, VOLUME_MINIMO_PISO } from "@/lib/smartcycle";
+import { ItemProjeto, calcEntrada } from "@/lib/equipamentos";
+import { TrendingUp, Calendar, Calculator, Info, AlertTriangle } from "lucide-react";
 import EquipmentSelector from "./EquipmentSelector";
 
 interface Props {
@@ -10,6 +10,10 @@ interface Props {
   onUpdate: (key: keyof SmartCycleParams, value: number | string) => void;
   projection: YearProjection[];
   onItensChange: (itens: ItemProjeto[]) => void;
+  onEntradaChange: (valor: number) => void;
+  onEntradaReset: () => void;
+  onVolumeMinChange: (valor: number) => void;
+  onVolumeMinReset: () => void;
 }
 
 function formatInputValue(value: number, decimals: number = 0): string {
@@ -41,6 +45,7 @@ function ParamInput({
         {prefix && <span className="text-sm text-muted-foreground">{prefix}</span>}
         <input
           type="text" inputMode="decimal"
+          aria-label={label}
           value={focused ? rawText : formatInputValue(value, decimals)}
           onFocus={handleFocus} onBlur={handleBlur} onChange={handleChange}
           className="w-full h-9 px-3 rounded-md border bg-background text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ring text-right"
@@ -52,17 +57,24 @@ function ParamInput({
   );
 }
 
-export default function ParametersTab({ params, onUpdate, projection, onItensChange }: Props) {
+export default function ParametersTab({
+  params, onUpdate, projection, onItensChange,
+  onEntradaChange, onEntradaReset, onVolumeMinChange, onVolumeMinReset,
+}: Props) {
   const divida = calcDivida(params);
+  const entradaCalculada = calcEntrada(params.itensProjeto);
   const volumeMin = calcVolumeMinimoAnual(params);
+  const volumeCalculado = calcVolumeMinimoAnualCalculado(params);
   const volumeF2 = Math.round(volumeMin * (params.volumeMinF2Pct / 100));
   const mensalidadeF1 = (volumeMin * params.tarifaF1) / 12;
   const mensalidadeF2 = (volumeF2 * params.tarifaF2) / 12;
   const total10anos = params.entrada + projection.reduce((s, r) => s + r.receitaAnual, 0);
   const somaFatores = calcSomaFatores(params.reajuste, 5);
-  const receitaMinF1 = projection.filter(r => r.fase === 1).reduce((s, r) => s + r.receitaAnual, 0);
-  const coberturaF1 = divida > 0 ? (receitaMinF1 / divida) * 100 : 0;
+  const coberturaF1 = calcCoberturaDivida5Anos(params, projection);
   const entradaPct = params.valorProjeto > 0 ? (params.entrada / params.valorProjeto) * 100 : 0;
+  const entradaAbaixoDoCusto = params.entrada < entradaCalculada;
+  const volumeInsuficiente = params.volumeMinAnualOverride != null && divida > 0 && coberturaF1 < 100;
+  const formatPercentual = (valor: number) => `${valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
   return (
     <div className="space-y-6">
@@ -80,19 +92,38 @@ export default function ParametersTab({ params, onUpdate, projection, onItensCha
         <Card className="border-primary/30 bg-secondary/50 transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-primary" /> Dívida a Financiar
+              <Calculator className="w-4 h-4 text-primary" /> Entrada &amp; Dívida
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="text-2xl font-bold text-foreground">{formatBRL(divida)}</p>
-            <p className="text-xs text-muted-foreground">Será paga em 5 anos pela tarifa por saco</p>
-            <div className="flex items-center gap-2">
-              <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${Math.min(coberturaF1, 100)}%` }} />
-              </div>
-              <span className="text-xs font-semibold text-primary">{coberturaF1.toFixed(1)}%</span>
+          <CardContent className="space-y-3">
+            <ParamInput label="Entrada (R$)" value={params.entrada} onChange={onEntradaChange} prefix="R$" decimals={2} />
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-foreground">{formatPercentual(entradaPct)} do projeto</span>
+              {params.entradaOverride != null && (
+                <button type="button" onClick={onEntradaReset} className="text-primary underline underline-offset-2">
+                  voltar ao calculado
+                </button>
+              )}
             </div>
-            <p className="text-xs text-muted-foreground">Cobertura Fase 1</p>
+            <p className="text-xs text-muted-foreground">Custo calculado: {formatBRL(entradaCalculada)}</p>
+            {entradaAbaixoDoCusto && (
+              <p className="flex items-start gap-1.5 text-xs font-medium text-accent-foreground">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                Atenção: a entrada está abaixo do custo calculado. A proposta continua editável.
+              </p>
+            )}
+            <div className="border-t pt-3 space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">Dívida a Financiar</p>
+              <p className="text-2xl font-bold text-foreground">{formatBRL(divida)}</p>
+              <p className="text-xs text-muted-foreground">Será paga em 5 anos pela tarifa por saco</p>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${Math.max(0, Math.min(coberturaF1, 100))}%` }} />
+                </div>
+                <span className="text-xs font-semibold text-primary">{formatPercentual(coberturaF1)}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">Cobertura Fase 1</p>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -128,13 +159,20 @@ export default function ParametersTab({ params, onUpdate, projection, onItensCha
         <Card className="border-primary bg-secondary/30 transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-primary" /> Volume Mínimo Calculado
+              <Calculator className="w-4 h-4 text-primary" /> Sacos Tratados por Ano
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid grid-cols-2 gap-y-2 text-sm">
-              <span className="text-muted-foreground">Fase 1 (sacos/ano)</span>
-              <span className="text-right font-bold">{formatNumber(volumeMin)}</span>
+            <ParamInput label="Fase 1 (sacos/ano)" value={volumeMin} onChange={onVolumeMinChange} suffix="sacos" />
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-muted-foreground">Calculado: <strong className="text-foreground">{formatNumber(volumeCalculado)} sacos/ano</strong></span>
+              {params.volumeMinAnualOverride != null && (
+                <button type="button" onClick={onVolumeMinReset} className="text-primary underline underline-offset-2 shrink-0">
+                  voltar ao calculado
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-y-2 text-sm border-t pt-3">
               <span className="text-muted-foreground">Fase 1 (kg/ano)</span>
               <span className="text-right font-bold">{formatNumber(volumeMin * params.pesoPorSaco)}</span>
               <span className="text-muted-foreground">Fase 2 (sacos/ano)</span>
@@ -142,12 +180,18 @@ export default function ParametersTab({ params, onUpdate, projection, onItensCha
               <span className="text-muted-foreground">Mensalidade Ano 1</span>
               <span className="text-right font-bold text-primary">{formatBRL(mensalidadeF1)}</span>
             </div>
+            {volumeInsuficiente && (
+              <p className="flex items-start gap-1.5 text-xs font-medium text-accent-foreground">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                Atenção: este volume cobre {formatPercentual(coberturaF1)} da dívida em 5 anos. A proposta continua editável.
+              </p>
+            )}
             <div className="mt-2 p-2 bg-muted/50 rounded text-xs text-muted-foreground space-y-1">
-              <p className="font-medium">Fórmula: Dívida ÷ (Tarifa F1 × Σ fatores reajuste 5 anos)</p>
-              <p>{formatBRL(divida)} ÷ ({formatBRL(params.tarifaF1)} × {somaFatores.toFixed(4)}) = <strong>{formatNumber(volumeMin)} sacos/ano</strong></p>
-              {volumeMin === VOLUME_MINIMO_PISO && (
+              <p className="font-medium">Referência: Dívida ÷ (Tarifa F1 × Σ fatores reajuste 5 anos)</p>
+              <p>{formatBRL(divida)} ÷ ({formatBRL(params.tarifaF1)} × {somaFatores.toLocaleString("pt-BR", { maximumFractionDigits: 4 })}) = <strong>{formatNumber(volumeCalculado)} sacos/ano</strong></p>
+              {volumeCalculado === VOLUME_MINIMO_PISO && (
                 <p className="text-accent-foreground font-medium flex items-center gap-1">
-                  <Info className="w-3 h-3" /> Piso mínimo de {formatNumber(VOLUME_MINIMO_PISO)} sacos/ano aplicado
+                  <Info className="w-3 h-3" /> Piso mínimo de {formatNumber(VOLUME_MINIMO_PISO)} sacos/ano aplicado no cálculo
                 </p>
               )}
             </div>
@@ -157,7 +201,7 @@ export default function ParametersTab({ params, onUpdate, projection, onItensCha
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <SummaryCard label={`Entrada (${entradaPct.toFixed(1)}% do projeto)`} value={formatBRL(params.entrada)} />
+        <SummaryCard label={`Entrada (${formatPercentual(entradaPct)} do projeto)`} value={formatBRL(params.entrada)} />
         <SummaryCard label="Mensalidade Fase 1 (Ano 1)" value={formatBRL(mensalidadeF1)} />
         <SummaryCard label="Mensalidade Fase 2 (Ano 6)" value={formatBRL(mensalidadeF2)} />
         <SummaryCard label="Total 10 Anos" value={formatBRL(total10anos)} highlight />

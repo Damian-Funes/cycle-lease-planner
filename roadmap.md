@@ -100,4 +100,5 @@ Verificação: cinco testes unitários e testes isolados no navegador com dados 
 - [ ] Gravar conversa com cliente — adiado pelo CEO em 16/11; avaliar com Fireflies
 
 - [x] SmartCycle reabilitado só para admin (26/11)
+- [x] SmartCycle: entrada e sacos/ano editáveis pelo admin, overrides persistidos nos campos atuais, avisos, 10 testes e build OK; somente front-end. Sem sessão admin para validar proposta real no navegador.
 - [ ] Multinacionais compartilhadas — plano aguardando OK do CEO
