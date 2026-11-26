@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Tipico, TipicoInput, TipicoItem, TipicoTipo } from "@/lib/tipicos";
 import { useCreateTipico, useUpdateTipico } from "@/hooks/useTipicos";
 import { toast } from "sonner";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 
 interface Props {
   open: boolean;
@@ -29,6 +29,7 @@ function formatBRL(v: number) {
 }
 
 export default function TipicoFormModal({ open, onOpenChange, tipico }: Props) {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const editing = !!tipico;
   const dialogContentRef = useRef<HTMLDivElement | null>(null);
   const [nome, setNome] = useState("");

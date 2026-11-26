@@ -9,7 +9,7 @@ import CrmWidgets from "@/components/CrmWidgets";
 import { useComissao } from "@/components/ComissaoCard";
 import { resumoComissao } from "@/lib/comissao";
 import ProximaReuniaoWidget from "@/components/ProximaReuniaoWidget";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 import { useRotasAlertas } from '@/hooks/useRotasAlertas';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
@@ -18,7 +18,7 @@ import { hojeRota, paradaInformada } from '@/lib/rotasFluxo';
 import { BellRing, Coins } from "lucide-react";
 import { useMinhasInscricoes } from "@/pages/AtivarNotificacoes";
 
-const allCards = [
+const montarCards = (SMARTCYCLE_ATIVO: boolean) => [
   {
     title: "Diagnóstico Técnico",
     desc: "Calcule a capacidade e o modelo ideal",
@@ -149,9 +149,11 @@ const allCards = [
 
 ];
 
-const cards = SMARTCYCLE_ATIVO ? allCards : allCards.filter((c) => c.to !== "/smartcycle?novo=1");
 
 export default function Home() {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
+  const allCards = montarCards(SMARTCYCLE_ATIVO);
+  const cards = SMARTCYCLE_ATIVO ? allCards : allCards.filter((c) => c.to !== "/smartcycle?novo=1");
   const navigate = useNavigate();
   const { isAdmin, user } = useAuth();
   const { data: minhasViagens = [] } = useQuery({ queryKey: ['viagem-hoje', user?.id, hojeRota()], enabled: !!user, queryFn: () => viagensEmAndamento(hojeRota(), user!.id) });

@@ -42,7 +42,7 @@ import OrgKpis from "@/components/OrgKpis";
 import SemPermissao from "@/components/SemPermissao";
 import { InformacoesImportantes } from "@/components/IaInsights";
 import PessoaDetalheSheet from "@/components/PessoaDetalheSheet";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 
 const STATUS = ["lead", "prospect", "ativo", "inativo", "perdido"] as const;
 const STATUS_STYLES: Record<string, string> = {
@@ -61,6 +61,7 @@ function initials(name: string) {
 }
 
 export default function OrganizacaoDetalhe() {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();

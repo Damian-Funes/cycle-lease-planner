@@ -4,7 +4,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
+import { useAuth } from "@/hooks/useAuth";
 
 import { Loader2 } from "lucide-react";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -71,6 +72,14 @@ const SmartcycleRedirect = () => {
   return <Navigate replace to={abrirPropostas ? "/orcamento?propostas=1" : "/orcamento"} />;
 };
 
+// SmartCycle: só admin abre a calculadora; os demais seguem redirecionados.
+const SmartcycleRoute = () => {
+  const { loading } = useAuth();
+  const ativo = useSmartcycleAtivo();
+  if (loading) return <RouteLoader />;
+  return ativo ? <Index /> : <SmartcycleRedirect />;
+};
+
 const RouteLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
     <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -92,7 +101,7 @@ const App = () => (
               <Route path="/auth" element={<Auth />} />
               <Route path="/pendente" element={<Pendente />} />
               <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-              <Route path="/smartcycle" element={SMARTCYCLE_ATIVO ? <ProtectedRoute><Index /></ProtectedRoute> : <SmartcycleRedirect />} />
+              <Route path="/smartcycle" element={<ProtectedRoute><SmartcycleRoute /></ProtectedRoute>} />
               <Route path="/orcamento" element={<ProtectedRoute><Orcamento /></ProtectedRoute>} />
               <Route path="/frete" element={<ProtectedRoute><Frete /></ProtectedRoute>} />
               <Route path="/diagnostico" element={<ProtectedRoute><Diagnostico /></ProtectedRoute>} />

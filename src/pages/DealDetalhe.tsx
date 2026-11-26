@@ -33,7 +33,7 @@ import SemPermissao from "@/components/SemPermissao";
 import EnviosMultinacional from "@/components/multinacional/EnviosMultinacional";
 import { useAuth } from "@/hooks/useAuth";
 import { Lock } from "lucide-react";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 
 const fmtBRL = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -45,6 +45,7 @@ interface Pipeline { id: string; nome: string; cor: string; }
 interface Profile { user_id: string; nome: string | null; email: string; }
 
 export default function DealDetalhe() {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { hasRole, hasAnyRole, isAdmin, user } = useAuth();

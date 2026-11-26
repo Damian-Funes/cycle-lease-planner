@@ -1,5 +1,10 @@
+import { useAuth } from "@/hooks/useAuth";
+
 /**
- * Feature flags. Trocar para `true` restaura o módulo de aluguel SmartCycle
- * (calculadora 10 anos / tabela `propostas`) exatamente como antes.
+ * Módulo de aluguel SmartCycle (calculadora 10 anos / tabela `propostas`).
+ * Visível só para admin; para os demais papéis continua oculto.
  */
-export const SMARTCYCLE_ATIVO = false;
+export function useSmartcycleAtivo(): boolean {
+  const { isAdmin } = useAuth();
+  return isAdmin;
+}

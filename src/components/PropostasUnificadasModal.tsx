@@ -8,7 +8,7 @@ import { useReadTables } from "@/lib/tables";
 import { Trash2, Loader2, FileText, Receipt, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -57,6 +57,7 @@ const statusColors: Record<string, string> = {
 export default function PropostasUnificadasModal({
   open, onOpenChange, onLoadAluguel, onLoadOrcamento,
 }: Props) {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const [rows, setRows] = useState<UnifiedRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [filtro, setFiltro] = useState<TipoFiltro>("todas");

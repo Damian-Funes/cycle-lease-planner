@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useReadTables } from "@/lib/tables";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,7 @@ interface Props {
 export default function DealPropostasOrcamentos({
   oportunidadeId, organizacaoId, propostaVinculada, onDesvincular, onAbrirVincular,
 }: Props) {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const navigate = useNavigate();
   const tables = useReadTables();
   const isMkt = tables.propostas !== "propostas";

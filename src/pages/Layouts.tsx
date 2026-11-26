@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -235,6 +235,7 @@ function NovoLayoutModal({
   onOpenChange: (v: boolean) => void;
   onCreated: (id: string) => void;
 }) {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const { toast } = useToast();
   const [tab, setTab] = useState<"origem" | "branco">("origem");
 

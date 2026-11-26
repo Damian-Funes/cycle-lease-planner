@@ -40,6 +40,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useSmartcycleAtivo } from "@/config/features";
 
 const fmtBRL = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -289,6 +290,7 @@ export default function Crm() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { isAdmin, profile, user, hasRole } = useAuth();
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const isMarketing = hasRole("marketing");
   const tables = useReadTables();
 
@@ -311,12 +313,13 @@ export default function Crm() {
 
   /* Queries */
   const { data: pipelines = [] } = useQuery({
-    queryKey: ["pipelines-ativos"],
+    queryKey: ["pipelines-ativos", SMARTCYCLE_ATIVO],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
-        .from("pipelines").select("*").eq("ativo", true).order("ordem");
+        .from("pipelines").select("*").order("ordem");
       if (error) throw error;
-      return data as Pipeline[];
+      // Inativos ficam ocultos; o funil SmartCycle aparece só para admin.
+      return (data as Pipeline[]).filter((p) => p.ativo || (SMARTCYCLE_ATIVO && p.nome === "SmartCycle"));
     },
   });
 

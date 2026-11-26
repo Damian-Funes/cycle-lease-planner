@@ -98,3 +98,6 @@ Verificação: cinco testes unitários e testes isolados no navegador com dados 
 
 ## Futuro
 - [ ] Gravar conversa com cliente — adiado pelo CEO em 16/11; avaliar com Fireflies
+
+- [x] SmartCycle reabilitado só para admin (26/11)
+- [ ] Multinacionais compartilhadas — plano aguardando OK do CEO

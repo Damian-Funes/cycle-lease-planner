@@ -14,13 +14,14 @@ import { useTipicos, useUpdateTipico } from "@/hooks/useTipicos";
 import { Tipico, TipicoTipo, formatSacosAno } from "@/lib/tipicos";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 
 function formatBRL(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 export default function Tipicos() {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
   const [tipo, setTipo] = useState<TipicoTipo | "todos">("todos");

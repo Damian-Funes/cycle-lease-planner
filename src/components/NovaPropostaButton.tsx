@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FilePlus, FileText, Receipt, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { SMARTCYCLE_ATIVO } from "@/config/features";
+import { useSmartcycleAtivo } from "@/config/features";
 
 interface Props {
   onNovoAluguel?: () => void;
@@ -10,6 +10,7 @@ interface Props {
 }
 
 export default function NovaPropostaButton({ onNovoAluguel, onNovoOrcamento }: Props) {
+  const SMARTCYCLE_ATIVO = useSmartcycleAtivo();
   const navigate = useNavigate();
 
   const handleAluguel = () => {
